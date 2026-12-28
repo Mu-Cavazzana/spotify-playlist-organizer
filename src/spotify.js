@@ -122,6 +122,7 @@ export class Spotify {
       try {
         response = await this.fetch(API + path, {
           ...options,
+          cache: 'no-store', // what is shown must be what Spotify has right now
           headers: { Authorization: `Bearer ${token}`, ...(options.body && { 'Content-Type': 'application/json' }) },
         });
       } catch {
