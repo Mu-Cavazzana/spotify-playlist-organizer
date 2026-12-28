@@ -15,11 +15,17 @@ Playlist Organizer changes the real order (Spotify calls it "Custom order"). Eve
 ## What it does
 
 - Finds a playlist by name, which helps when you have many.
-- Sorts by newest first, oldest first, title or artist, and shows a preview first.
+- Sorts by date added, title, artist, album, release date or duration, or shuffles.
+- Shows a preview first, where you can drag songs to other places.
+- Pins songs to the top, so new ones come right below them.
+- Organizes several playlists at once with the same order.
+- Lists repeated songs, without removing them.
+- Downloads the song list as a CSV file, to keep a copy.
 - Changes nothing until you press **Apply**.
 - Undoes the last change, even after you close the page, in the same browser.
 - Works with repeated songs, unavailable songs, podcasts and local files.
 - Reads the playlist again at the end, to check the order and that no song is missing.
+- Speaks English and Portuguese.
 
 <img src="docs/mobile.png" alt="The same screen on a phone" width="280">
 
@@ -50,17 +56,23 @@ You only create the app once. Each person uses their own, because Spotify limits
 ## Use it
 
 1. Sign in, then search for one of your playlists and open it.
-2. Choose the new order and look at the preview.
+2. Choose the new order and look at the preview. Use the pin to keep a song at the top, or drag a song by its handle. With the keyboard, select the handle and press the arrow keys.
 3. Press **Apply** and keep the page open until it finishes.
 4. Press **Undo** if you want the previous order back.
 
+To organize several playlists, press **Select several**, tick them and open the preview.
+
 Undo is available while the playlist stays exactly as this app left it. If you add or move songs afterwards, it is turned off, so it never overwrites those changes.
+
+### Desktop shortcut
+
+In Chrome or Edge, **Menu > Create desktop shortcut** installs the page as an app with its own icon. The app keeps a copy of the files in the browser, so it also opens with the local server off. After you update the repository, open it once with the server running to get the new version.
 
 ## Privacy and safety
 
 - There is no server. Your browser talks directly to Spotify.
 - Login uses Authorization Code with PKCE. There is no client secret, and you should never paste one here.
-- The login is forgotten when you close the tab. The Client ID and the order needed for Undo stay in your browser.
+- The login is forgotten when you close the tab. The Client ID, the pinned songs, the language and the order needed for Undo stay in your browser.
 - It asks for three permissions: read your private playlists, change your public playlists and change your private playlists.
 
 ## How it works
@@ -70,13 +82,19 @@ Plain HTML, CSS and JavaScript modules. No framework, no build step, no dependen
 | File | Job |
 | --- | --- |
 | `src/sort.js` | Decides the new order. Ties keep their current order. |
+| `src/arrange.js`, `src/drag.js` | Pin, shuffle and move songs by hand. |
 | `src/planner.js` | Turns the new order into a short list of block moves. |
 | `src/organizer.js` | Applies the moves, checks them and handles interruptions. |
 | `src/search.js` | Finds playlists by name. |
+| `src/duplicates.js`, `src/csv.js` | Find repeated songs and write the CSV file. |
 | `src/undo.js` | Remembers the previous order. |
 | `src/spotify.js` | Talks to the Spotify Web API and waits when asked to. |
 | `src/auth.js` | Handles the login. |
-| `src/app.js`, `src/ages.js`, `src/tint.js` | Draw the page. |
+| `src/app.js` | Starts the page and handles navigation. |
+| `src/playlist-view.js`, `src/batch-view.js` | Show one playlist, or several at once. |
+| `src/dom.js`, `src/ages.js`, `src/tint.js` | Help draw the page. |
+| `src/i18n.js`, `src/pt.js` | Handle the languages. |
+| `src/shortcut.js`, `sw.js` | Create the shortcut and keep the files for it. |
 
 **Few moves.** Spotify can move a block of neighboring songs in one request. Finding the smallest possible number of block moves is an NP-hard problem, so the planner builds good plans and keeps the shortest. Reversing 120 songs takes 61 moves instead of the 119 needed when moving them one by one.
 

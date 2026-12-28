@@ -1,5 +1,7 @@
 // Login with Authorization Code + PKCE. There is no client secret anywhere.
 
+import { t } from './i18n.js';
+
 const ACCOUNTS = 'https://accounts.spotify.com';
 export const SCOPES = ['playlist-read-private', 'playlist-modify-public', 'playlist-modify-private'];
 
@@ -60,13 +62,13 @@ export class Auth {
     const pending = JSON.parse(this.storage.getItem(PENDING) ?? 'null');
     this.storage.removeItem(PENDING);
     if (!pending || params.get('state') !== pending.state) {
-      throw new AuthError('This login could not be verified. Sign in again from this page.');
+      throw new AuthError(t('This login could not be verified. Sign in again from this page.'));
     }
     if (params.get('error') === 'access_denied') {
-      throw new AuthError('Access was not granted. Sign in again and accept the permissions to continue.');
+      throw new AuthError(t('Access was not granted. Sign in again and accept the permissions to continue.'));
     }
     if (!params.get('code')) {
-      throw new AuthError(`Spotify did not complete the login (${params.get('error') ?? 'no code'}). Sign in again.`);
+      throw new AuthError(t('Spotify did not complete the login ({reason}). Sign in again.', { reason: params.get('error') ?? 'no code' }));
     }
     const response = await this.#requestToken({
       grant_type: 'authorization_code',
@@ -75,7 +77,7 @@ export class Auth {
       code_verifier: pending.verifier,
     });
     if (!response.ok) {
-      throw new AuthError('Spotify refused the login. Check that the Client ID and the redirect URI match your app in the Spotify dashboard, then sign in again.');
+      throw new AuthError(t('Spotify refused the login. Check that the Client ID and the redirect URI match your app in the Spotify dashboard, then sign in again.'));
     }
     this.#save(await response.json());
   }
@@ -83,7 +85,7 @@ export class Auth {
   /** Returns a valid access token, renewing it when it is about to expire. */
   async token({ renew = false } = {}) {
     const session = this.#session();
-    if (!session) throw new AuthError('Your session ended. Sign in again.');
+    if (!session) throw new AuthError(t('Your session ended. Sign in again.'));
     if (!renew && session.expiresAt - this.now() > 60_000) return session.accessToken;
     // Simultaneous requests share one renewal, because a refresh token may work only once.
     this.#refreshing ??= this.#refresh(session).finally(() => { this.#refreshing = null; });
@@ -96,9 +98,9 @@ export class Auth {
     const { error } = await response.json().catch(() => ({}));
     if (error === 'invalid_grant') {
       this.signOut();
-      throw new AuthError('Your session expired. Sign in again.');
+      throw new AuthError(t('Your session expired. Sign in again.'));
     }
-    throw new AuthError('Spotify could not renew your session right now. Wait a moment and try again.');
+    throw new AuthError(t('Spotify could not renew your session right now. Wait a moment and try again.'));
   }
 
   async #requestToken(fields) {
@@ -108,7 +110,7 @@ export class Auth {
         body: new URLSearchParams({ client_id: this.clientId, ...fields }),
       });
     } catch {
-      throw new AuthError('Could not reach Spotify. Check your connection and try again.');
+      throw new AuthError(t('Could not reach Spotify. Check your connection and try again.'));
     }
   }
 

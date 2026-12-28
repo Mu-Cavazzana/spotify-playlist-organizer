@@ -29,3 +29,15 @@ test('songs by the same artist keep their current order', () => {
   const songs = [at(null, 'x', 'B'), at(null, 'z', 'a'), at(null, 'y', 'A'), at(null, 'w', '')];
   assert.deepEqual(sortedIndexes(songs, 'artist'), [1, 2, 0, 3]);
 });
+
+test('release date, duration and album leave songs without the detail at the end', () => {
+  const songs = [
+    { released: null, duration: null, album: '' },
+    { released: '2020', duration: 200, album: 'B' },
+    { released: '2024-05-01', duration: 100, album: 'a' },
+    { released: '2024-04', duration: 300, album: 'C' },
+  ];
+  assert.deepEqual(sortedIndexes(songs, 'release'), [2, 3, 1, 0]);
+  assert.deepEqual(sortedIndexes(songs, 'shortest'), [2, 1, 3, 0]);
+  assert.deepEqual(sortedIndexes(songs, 'album'), [2, 1, 3, 0]);
+});
