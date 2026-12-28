@@ -5,6 +5,7 @@ import { planMoves } from './planner.js';
 import { searchPlaylists } from './search.js';
 import { SORTS, sortedIndexes } from './sort.js';
 import { Spotify } from './spotify.js';
+import { coverTint } from './tint.js';
 import { UndoStore } from './undo.js';
 
 const CLIENT_ID = 'playlist-organizer:client-id';
@@ -13,7 +14,7 @@ const redirectUri = location.origin + location.pathname.replace(/index\.html$/, 
 
 const main = document.querySelector('#main');
 const signOut = document.querySelector('#sign-out');
-const app = { auth: null, spotify: null, organizer: null, undo: null, user: null, playlists: null, query: '', busy: false, visit: 0 };
+const app = { auth: null, spotify: null, organizer: null, undo: null, user: null, playlists: null, busy: false, visit: 0, shell: null };
 
 /** Creates an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...children) {
@@ -86,22 +87,23 @@ function showSignIn(problem = '') {
       el('button', { className: 'quiet', onclick: showSetup }, 'Change Client ID'))));
 }
 
-function showProblem(error, retry) {
-  if (error instanceof AuthError && !app.auth.signedIn) {
-    showSignIn(error.message);
-    return;
-  }
-  show(el('section', { className: 'intro' },
-    el('h1', {}, 'That did not work'),
-    el('p', { className: 'status error', role: 'alert' }, messageOf(error)),
-    el('div', { className: 'actions' }, el('button', { onclick: retry }, 'Try again'))));
-}
+const problem = (error, retry) => [
+  el('h1', {}, 'That did not work'),
+  el('p', { className: 'status error', role: 'alert' }, messageOf(error)),
+  el('div', { className: 'actions' }, el('button', { onclick: retry }, 'Try again')),
+];
 
 // ---------- Playlists ----------
 
 const cover = (playlist) => (playlist.cover
   ? el('img', { className: 'cover', src: playlist.cover, alt: '', loading: 'lazy' })
   : el('div', { className: 'cover' }));
+
+const searchIcon = () => {
+  const template = document.createElement('template');
+  template.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>';
+  return template.content.firstChild;
+};
 
 async function loadPlaylists() {
   app.user ??= await app.spotify.me();
@@ -115,28 +117,49 @@ const playlistItem = (playlist) => el('li', {},
     el('strong', {}, playlist.name),
     el('span', { className: 'note' }, playlist.count === null ? '' : count(playlist.count, 'song')))));
 
-function showPlaylists() {
-  document.title = 'Playlist Organizer';
+/** The list of playlists stays on the page. The stage beside it shows the open one. */
+function buildShell() {
   const { playlists } = app;
-  if (!playlists.length) {
-    show(el('h1', {}, 'Your playlists'), el('p', {}, 'You do not own any playlists yet. Create one in Spotify, then reload this page.'));
-    return;
-  }
   const list = el('ul', { className: 'playlists' });
   const status = el('p', { className: 'note', role: 'status' });
-  const input = el('input', { type: 'search', id: 'search', autocomplete: 'off', spellcheck: false, value: app.query });
+  const input = el('input', { type: 'search', id: 'search', autocomplete: 'off', spellcheck: false, 'aria-label': 'Search your playlists', placeholder: 'Search your playlists' });
+  const mark = () => {
+    for (const link of list.querySelectorAll('a')) {
+      if (link.getAttribute('href') === `#${app.shell?.openId}`) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  };
   const update = () => {
-    app.query = input.value; // kept, so going back from a playlist returns to the same results
-    const found = searchPlaylists(playlists, app.query);
+    const query = input.value.trim();
+    const found = searchPlaylists(playlists, query);
     list.replaceChildren(...found.map(playlistItem));
-    if (!app.query.trim()) status.textContent = `${count(playlists.length, 'playlist')}. Only the ones you own are listed.`;
-    else if (found.length) status.textContent = `${count(found.length, 'playlist')} found.`;
-    else status.textContent = `No playlist of yours matches "${app.query.trim()}". Try fewer letters.`;
+    if (!playlists.length) status.textContent = 'You do not own any playlists yet. Create one in Spotify, then reload this page.';
+    else if (!query) status.textContent = `${count(playlists.length, 'playlist')} that you own`;
+    else if (found.length) status.textContent = `${count(found.length, 'playlist')} found`;
+    else status.textContent = `No playlist of yours matches "${query}". Try fewer letters.`;
+    mark();
   };
   input.addEventListener('input', update);
+  const stage = el('section', { className: 'stage', 'aria-label': 'Playlist' });
+  const node = el('div', { className: 'shell' },
+    el('nav', { className: 'library', 'aria-label': 'Your playlists' },
+      el('h2', {}, 'Your playlists'), el('label', { className: 'search' }, searchIcon(), input), status, list),
+    stage);
+  app.shell = {
+    node,
+    openId: null,
+    /** Shows the stage content for one playlist, or the home view when `id` is empty. */
+    open(id, content, dock = null) {
+      this.openId = id || null;
+      node.dataset.view = id ? 'playlist' : 'home';
+      node.querySelector('.dock')?.remove();
+      stage.replaceChildren(...content);
+      if (dock) node.append(dock);
+      stage.scrollTop = 0;
+      mark();
+    },
+  };
   update();
-  show(el('h1', {}, 'Your playlists'),
-    el('div', { className: 'search' }, el('label', { htmlFor: 'search' }, 'Search your playlists'), input), status, list);
 }
 
 // ---------- One playlist ----------
@@ -146,12 +169,11 @@ function songRow(song, place, color, moved) {
   const detail = [song.artist, song.isLocal ? 'local file' : ''].filter(Boolean).join(', ');
   const age = el('span', { className: 'age' });
   age.style.background = color;
-  const date = song.addedAt ? dateFormat.format(new Date(song.addedAt)) : 'No date';
-  const side = el('span', { className: 'side' });
-  if (moved) side.append(el('b', {}, moved > 0 ? `up ${moved.toLocaleString('en')}` : `down ${(-moved).toLocaleString('en')}`));
-  side.append(date);
+  const change = moved ? `${moved > 0 ? 'up' : 'down'} ${Math.abs(moved).toLocaleString('en')}` : '';
   return el('li', {}, age, el('span', { className: 'place' }, String(place + 1)),
-    el('span', { className: 'name' }, el('span', { title }, title), el('small', {}, detail || '\u00a0')), side);
+    el('span', { className: 'name' }, el('b', { title }, title), el('span', {}, detail || '\u00a0')),
+    el('span', { className: 'change' }, change),
+    el('span', { className: 'date' }, song.addedAt ? dateFormat.format(new Date(song.addedAt)) : 'No date'));
 }
 
 class PlaylistView {
@@ -164,8 +186,8 @@ class PlaylistView {
     this.status = el('p', { className: 'status', role: 'status' });
     this.nowStrip = el('canvas', { role: 'img', 'aria-label': 'Current order, colored by date added' });
     this.afterStrip = el('canvas', { role: 'img', 'aria-label': 'New order, colored by date added' });
-    this.nowList = el('ol', { className: 'songs' });
-    this.afterList = el('ol', { className: 'songs' });
+    this.list = el('ol', { className: 'songs' });
+    this.showing = 'after';
     this.summary = el('p', { 'aria-live': 'polite' });
     this.progress = el('progress', { hidden: true, 'aria-label': 'Moves made' });
     this.applyButton = el('button', { onclick: () => this.apply() }, 'Apply');
@@ -173,37 +195,35 @@ class PlaylistView {
     this.stopButton = el('button', { className: 'quiet', hidden: true, onclick: () => this.stop() }, 'Stop');
     this.subtitle = el('span');
 
-    this.choices = el('fieldset', {}, el('legend', {}, 'New order'),
-      el('div', { className: 'choices' }, ...Object.entries(SORTS).map(([id, { label }]) => el('label', {},
+    this.choices = el('fieldset', { 'aria-label': 'New order' }, el('div', { className: 'choices' }, ...Object.entries(SORTS).map(([id, { label }]) => el('label', {},
         el('input', { type: 'radio', name: 'sort', value: id, checked: id === this.sort, onchange: () => { this.sort = id; this.say(''); this.preview(); } }),
         el('span', {}, label)))));
 
-    const lists = el('div', { className: 'lists' },
-      el('section', { className: 'now' }, el('h2', {}, 'Now'), this.nowList),
-      el('section', { className: 'after' }, el('h2', {}, 'After you apply'), this.afterList));
-    lists.dataset.show = 'after';
     const tab = (id, label) => el('button', {
-      'aria-pressed': String(id === 'after'),
+      'aria-pressed': String(id === this.showing),
       onclick: ({ currentTarget }) => {
-        lists.dataset.show = id;
+        this.showing = id;
         for (const button of currentTarget.parentElement.children) button.setAttribute('aria-pressed', String(button === currentTarget));
+        this.fillList();
       },
     }, label);
 
-    this.node = el('article', {},
+    this.heading = el('header', { className: 'heading' },
       el('a', { className: 'back', href: '#' }, 'Back to playlists'),
-      el('div', { className: 'heading' }, cover(playlist), el('div', {},
+      el('div', {}, cover(playlist), el('div', {},
         el('h1', {}, playlist.name),
-        el('p', { className: 'note' }, this.subtitle, ' ', el('a', { href: playlist.url, target: '_blank', rel: 'noopener' }, 'Open in Spotify')))),
+        el('p', {}, this.subtitle, ' ', el('a', { href: playlist.url, target: '_blank', rel: 'noopener' }, 'Open in Spotify')))));
+    this.nodes = [this.heading, el('div', { className: 'body' },
       this.choices,
       this.status,
       el('div', { className: 'strips' },
         el('span', {}, 'Now'), this.nowStrip,
         el('span', {}, 'After'), this.afterStrip,
-        el('p', { className: 'note' }, 'Each stripe is a song, starting from the top of the playlist. Brighter means added more recently.')),
-      el('div', { className: 'tabs' }, tab('now', 'Now'), tab('after', 'After you apply')),
-      lists,
-      el('div', { className: 'bar' }, this.progress, this.summary, this.stopButton, this.undoButton, this.applyButton));
+        el('p', { className: 'note' }, 'Each stripe is a song, from the top of the playlist. Brighter means added more recently.')),
+      el('div', { className: 'tabs', role: 'group', 'aria-label': 'Song list' }, tab('after', 'After'), tab('now', 'Now')),
+      this.list)];
+    this.dock = el('footer', { className: 'dock' }, this.progress, cover(playlist), this.summary, this.stopButton, this.undoButton, this.applyButton);
+    coverTint(playlist.cover).then((color) => { if (color) this.heading.style.setProperty('--tint', color); });
     this.load(songs);
   }
 
@@ -216,18 +236,26 @@ class PlaylistView {
     this.songs = songs;
     this.colors = ageColors(songs);
     this.subtitle.textContent = `${count(songs.length, 'song')}.`;
-    this.nowList.replaceChildren(...songs.map((song, place) => songRow(song, place, this.colors[place], 0)));
     this.preview();
   }
 
   preview() {
     this.target = sortedIndexes(this.songs, this.sort);
     this.moves = planMoves(this.songs.map((_, index) => index), this.target).length;
-    this.afterList.replaceChildren(...this.target.map((index, place) => songRow(this.songs[index], place, this.colors[index], index - place)));
-    this.summary.textContent = this.moves === 0
-      ? 'This playlist is already in this order.'
-      : `${count(this.moves, 'move')} to get there. No song is added or removed.`;
+    this.fillList();
+    if (this.moves === 0) this.sum('Already in this order', 'Nothing to change');
+    else this.sum(`${count(this.moves, 'move')} to ${SORTS[this.sort].label.replace(/^./, (letter) => letter.toLowerCase())}`, 'No song is added or removed');
     this.refresh();
+  }
+
+  sum(text, detail) {
+    this.summary.replaceChildren(el('strong', {}, text), el('span', {}, detail));
+  }
+
+  fillList() {
+    this.list.replaceChildren(...(this.showing === 'after'
+      ? this.target.map((index, place) => songRow(this.songs[index], place, this.colors[index], index - place))
+      : this.songs.map((song, place) => songRow(song, place, this.colors[place], 0))));
   }
 
   /** Redraws the strips and updates which buttons can be used. */
@@ -245,7 +273,7 @@ class PlaylistView {
   stop() {
     this.controller?.abort();
     this.stopButton.disabled = true;
-    this.summary.textContent = 'Stopping after the current move.';
+    this.sum('Stopping', 'The current move will finish first');
   }
 
   apply() {
@@ -266,12 +294,12 @@ class PlaylistView {
     this.stopButton.disabled = false;
     this.say('');
     this.progress.removeAttribute('value');
-    this.summary.textContent = 'Checking the playlist.';
+    this.sum('Checking the playlist', 'Keep this page open');
     this.refresh();
     const onProgress = ({ done, total, order }) => {
       this.progress.max = total;
       this.progress.value = done;
-      if (!this.controller.signal.aborted) this.summary.textContent = `Move ${done} of ${total}. Keep this page open.`;
+      if (!this.controller.signal.aborted) this.sum(`Move ${done} of ${total}`, 'Keep this page open');
       drawStrip(this.nowStrip, order.map((index) => this.colors[index]));
     };
     app.spotify.onWait = (seconds) => {
@@ -294,34 +322,53 @@ class PlaylistView {
 
 let view = null;
 
+const homeContent = () => [el('div', { className: 'empty' },
+  el('h1', {}, 'Choose a playlist'),
+  el('p', { className: 'note' }, 'You will see the new order before anything changes.'))];
+
 async function route() {
   const visit = app.visit += 1;
   const id = decodeURIComponent(location.hash.slice(1));
   view = null;
-  show(el('p', { role: 'status' }, id ? 'Loading songs.' : 'Loading playlists.'));
   try {
-    if (!app.playlists || !id) await loadPlaylists();
-    if (visit !== app.visit) return; // the person already went somewhere else
-    signOut.hidden = false;
-    if (!id) {
-      showPlaylists();
-    } else {
-      const playlist = app.playlists.find((item) => item.id === id);
-      if (!playlist) {
-        location.hash = '';
-        return;
-      }
-      const songs = await app.spotify.songs(id);
-      if (visit !== app.visit) return;
-      document.title = `${playlist.name} | Playlist Organizer`;
-      view = new PlaylistView(playlist, songs);
-      show(view.node);
-      view.refresh(); // the strips need their size on the page
+    if (!app.shell) {
+      show(el('section', { className: 'intro' }, el('p', { role: 'status' }, 'Loading your playlists.')));
+      await loadPlaylists();
+      if (visit !== app.visit) return; // the person already went somewhere else
+      buildShell();
+      show(app.shell.node);
+      signOut.hidden = false;
     }
-    main.focus({ preventScroll: true });
+  } catch (error) {
+    if (visit !== app.visit) return;
+    if (error instanceof AuthError && !app.auth.signedIn) showSignIn(error.message);
+    else show(el('section', { className: 'intro' }, ...problem(error, route)));
+    return;
+  }
+
+  const playlist = app.playlists.find((item) => item.id === id);
+  if (!playlist) {
+    document.title = 'Playlist Organizer';
+    app.shell.open('', homeContent());
+    return;
+  }
+  app.shell.open(id, [el('p', { role: 'status' }, 'Loading songs.')]);
+  try {
+    const songs = await app.spotify.songs(id);
+    if (visit !== app.visit) return;
+    document.title = `${playlist.name} | Playlist Organizer`;
+    view = new PlaylistView(playlist, songs);
+    app.shell.open(id, view.nodes, view.dock);
+    view.refresh(); // the strips need their size on the page
     scrollTo(0, 0);
   } catch (error) {
-    if (visit === app.visit) showProblem(error, route);
+    if (visit !== app.visit) return;
+    if (error instanceof AuthError && !app.auth.signedIn) {
+      app.shell = null;
+      showSignIn(error.message);
+    } else {
+      app.shell.open(id, [el('div', { className: 'body' }, el('a', { className: 'back', href: '#' }, 'Back to playlists'), ...problem(error, route))]);
+    }
   }
 }
 
@@ -343,7 +390,7 @@ async function start() {
   }
   app.auth = new Auth({ clientId, redirectUri, storage: sessionStorage });
   app.spotify = new Spotify({ auth: app.auth });
-  Object.assign(app, { user: null, undo: null, organizer: null, playlists: null, query: '' });
+  Object.assign(app, { user: null, undo: null, organizer: null, playlists: null, shell: null });
 
   const params = new URLSearchParams(location.search);
   if (params.has('code') || params.has('error')) {

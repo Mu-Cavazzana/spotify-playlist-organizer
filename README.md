@@ -1,6 +1,6 @@
 # Playlist Organizer
 
-Permanently reorder your Spotify playlists from the browser, without adding or removing a single song.
+Reorder your Spotify playlists from the browser, without adding or removing a single song.
 
 ![Preview of a playlist before and after sorting by newest first](docs/preview.png)
 
@@ -76,7 +76,7 @@ Plain HTML, CSS and JavaScript modules. No framework, no build step, no dependen
 | `src/undo.js` | Remembers the previous order. |
 | `src/spotify.js` | Talks to the Spotify Web API and waits when asked to. |
 | `src/auth.js` | Handles the login. |
-| `src/app.js`, `src/ages.js` | Draw the page. |
+| `src/app.js`, `src/ages.js`, `src/tint.js` | Draw the page. |
 
 **Few moves.** Spotify can move a block of neighboring songs in one request. Finding the smallest possible number of block moves is an NP-hard problem, so the planner builds good plans and keeps the shortest. Reversing 120 songs takes 61 moves instead of the 119 needed when moving them one by one.
 
@@ -92,6 +92,6 @@ The tests need Node.js 20 or newer and run against a small simulated Spotify, so
 
 ## License
 
-[MIT](LICENSE). The Familjen Grotesk font is included under the [SIL Open Font License](fonts/OFL.txt).
+[MIT](LICENSE). The Figtree font is included under the [SIL Open Font License](fonts/OFL.txt).
 
 This is an independent project, not affiliated with or endorsed by Spotify.
