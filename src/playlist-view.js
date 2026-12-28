@@ -78,6 +78,11 @@ export class PlaylistView {
     this.load(songs);
   }
 
+  /** True when songs were moved by hand and that order was not applied. */
+  get unsaved() {
+    return this.edited && this.moves > 0;
+  }
+
   say(text, kind = '') {
     this.status.className = `status ${kind}`;
     this.status.textContent = text;
@@ -120,7 +125,7 @@ export class PlaylistView {
       this.dock.say(t('Already in this order'), t('Nothing to change'));
     } else {
       const order = this.edited ? t('Your own order') : t(SORTS[this.sort].label);
-      this.dock.say(tn(this.moves, '{n} move to make', '{n} moves to make'), `${order}. ${t('No song is added or removed.')}`);
+      this.dock.say(t('Not on Spotify yet'), `${order}. ${tn(this.moves, '{n} move to make', '{n} moves to make')}.`);
     }
     this.refresh();
   }
@@ -267,7 +272,7 @@ export class PlaylistView {
   apply() {
     const order = this.edited ? t('Your own order') : t(SORTS[this.sort].label);
     return this.run((options) => this.app.organizer.apply({ ...options, target: this.target }),
-      (total) => `${t('Applied: {order}.', { order })} ${tn(total, 'Checked with Spotify: the order is right and the {n} song is there.', 'Checked with Spotify: the order is right and all {n} songs are there.')}`);
+      (total) => `${t('Applied: {order}.', { order })} ${tn(total, 'Checked with Spotify: the order is right and the {n} song is there.', 'Checked with Spotify: the order is right and all {n} songs are there.')} ${t('To see it in the Spotify app, sort the playlist by Custom order.')}`);
   }
 
   undo() {

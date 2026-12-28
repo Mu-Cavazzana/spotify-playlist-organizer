@@ -58,6 +58,7 @@ You only create the app once. Each person uses their own, because Spotify limits
 1. Sign in, then search for one of your playlists and open it.
 2. Choose the new order and look at the preview. Use the pin to keep a song at the top, or drag a song by its handle. With the keyboard, select the handle and press the arrow keys.
 3. Press **Apply** and keep the page open until it finishes.
+   To see the result in the Spotify app, sort the playlist by **Custom order**. Other views, such as "Recently added", hide it.
 4. Press **Undo** if you want the previous order back.
 
 To organize several playlists, press **Select several**, tick them and open the preview.

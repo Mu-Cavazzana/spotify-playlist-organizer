@@ -348,7 +348,7 @@ addEventListener('hashchange', () => {
   lastHash = location.hash;
   if (app.auth?.signedIn) route();
 });
-addEventListener('beforeunload', (event) => { if (app.busy) event.preventDefault(); });
+addEventListener('beforeunload', (event) => { if (app.busy || view?.unsaved) event.preventDefault(); });
 addEventListener('resize', () => { if (view && !app.busy) view.refresh(); });
 
 setUpFrame();

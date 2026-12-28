@@ -70,7 +70,7 @@ export class BatchView {
     this.choices.disabled = busy;
     if (!busy) {
       if (!this.loaded) this.dock.say(t('Reading your playlists'), t('Nothing changes yet'));
-      else if (moves) this.dock.say(tn(moves, '{n} move to make', '{n} moves to make'), `${t(SORTS[this.sort].label)}. ${t('No song is added or removed.')}`);
+      else if (moves) this.dock.say(t('Not on Spotify yet'), `${t(SORTS[this.sort].label)}. ${tn(moves, '{n} move to make', '{n} moves to make')}.`);
       else this.dock.say(t('Already in this order'), t('Nothing to change'));
     }
     this.dock.update({
