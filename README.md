@@ -14,6 +14,7 @@ Playlist Organizer changes the real order (Spotify calls it "Custom order"). Eve
 
 ## What it does
 
+- Finds a playlist by name, which helps when you have many.
 - Sorts by newest first, oldest first, title or artist, and shows a preview first.
 - Changes nothing until you press **Apply**.
 - Undoes the last change, even after you close the page, in the same browser.
@@ -48,7 +49,7 @@ You only create the app once. Each person uses their own, because Spotify limits
 
 ## Use it
 
-1. Sign in and choose one of your playlists.
+1. Sign in, then search for one of your playlists and open it.
 2. Choose the new order and look at the preview.
 3. Press **Apply** and keep the page open until it finishes.
 4. Press **Undo** if you want the previous order back.
@@ -71,6 +72,7 @@ Plain HTML, CSS and JavaScript modules. No framework, no build step, no dependen
 | `src/sort.js` | Decides the new order. Ties keep their current order. |
 | `src/planner.js` | Turns the new order into a short list of block moves. |
 | `src/organizer.js` | Applies the moves, checks them and handles interruptions. |
+| `src/search.js` | Finds playlists by name. |
 | `src/undo.js` | Remembers the previous order. |
 | `src/spotify.js` | Talks to the Spotify Web API and waits when asked to. |
 | `src/auth.js` | Handles the login. |

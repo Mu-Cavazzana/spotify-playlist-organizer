@@ -2,6 +2,7 @@ import { ageColors, drawStrip } from './ages.js';
 import { Auth, AuthError } from './auth.js';
 import { OrganizeError, Organizer } from './organizer.js';
 import { planMoves } from './planner.js';
+import { searchPlaylists } from './search.js';
 import { SORTS, sortedIndexes } from './sort.js';
 import { Spotify } from './spotify.js';
 import { UndoStore } from './undo.js';
@@ -12,7 +13,7 @@ const redirectUri = location.origin + location.pathname.replace(/index\.html$/, 
 
 const main = document.querySelector('#main');
 const signOut = document.querySelector('#sign-out');
-const app = { auth: null, spotify: null, organizer: null, undo: null, user: null, playlists: null, busy: false, visit: 0 };
+const app = { auth: null, spotify: null, organizer: null, undo: null, user: null, playlists: null, query: '', busy: false, visit: 0 };
 
 /** Creates an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...children) {
@@ -109,19 +110,33 @@ async function loadPlaylists() {
   app.playlists = await app.spotify.myPlaylists(app.user.id);
 }
 
+const playlistItem = (playlist) => el('li', {},
+  el('a', { href: `#${playlist.id}` }, cover(playlist), el('span', {},
+    el('strong', {}, playlist.name),
+    el('span', { className: 'note' }, playlist.count === null ? '' : count(playlist.count, 'song')))));
+
 function showPlaylists() {
   document.title = 'Playlist Organizer';
   const { playlists } = app;
-  show(
-    el('h1', {}, 'Your playlists'),
-    playlists.length
-      ? el('p', { className: 'note' }, 'Only playlists you own are listed.')
-      : el('p', {}, 'You do not own any playlists yet. Create one in Spotify, then reload this page.'),
-    el('ul', { className: 'playlists' }, ...playlists.map((playlist) => el('li', {},
-      el('a', { href: `#${playlist.id}` }, cover(playlist), el('span', {},
-        el('strong', {}, playlist.name),
-        el('span', { className: 'note' }, playlist.count === null ? '' : count(playlist.count, 'song'))))))),
-  );
+  if (!playlists.length) {
+    show(el('h1', {}, 'Your playlists'), el('p', {}, 'You do not own any playlists yet. Create one in Spotify, then reload this page.'));
+    return;
+  }
+  const list = el('ul', { className: 'playlists' });
+  const status = el('p', { className: 'note', role: 'status' });
+  const input = el('input', { type: 'search', id: 'search', autocomplete: 'off', spellcheck: false, value: app.query });
+  const update = () => {
+    app.query = input.value; // kept, so going back from a playlist returns to the same results
+    const found = searchPlaylists(playlists, app.query);
+    list.replaceChildren(...found.map(playlistItem));
+    if (!app.query.trim()) status.textContent = `${count(playlists.length, 'playlist')}. Only the ones you own are listed.`;
+    else if (found.length) status.textContent = `${count(found.length, 'playlist')} found.`;
+    else status.textContent = `No playlist of yours matches "${app.query.trim()}". Try fewer letters.`;
+  };
+  input.addEventListener('input', update);
+  update();
+  show(el('h1', {}, 'Your playlists'),
+    el('div', { className: 'search' }, el('label', { htmlFor: 'search' }, 'Search your playlists'), input), status, list);
 }
 
 // ---------- One playlist ----------
@@ -328,7 +343,7 @@ async function start() {
   }
   app.auth = new Auth({ clientId, redirectUri, storage: sessionStorage });
   app.spotify = new Spotify({ auth: app.auth });
-  Object.assign(app, { user: null, undo: null, organizer: null, playlists: null });
+  Object.assign(app, { user: null, undo: null, organizer: null, playlists: null, query: '' });
 
   const params = new URLSearchParams(location.search);
   if (params.has('code') || params.has('error')) {

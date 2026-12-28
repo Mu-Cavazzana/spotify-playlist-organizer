@@ -74,7 +74,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .intro li { margin-bottom: .75rem; }
 .intro form { margin-top: 1.5rem; }
 label { display: block; font-weight: 600; margin-bottom: .375rem; }
-input[type="text"] {
+input[type="text"], input[type="search"] {
   width: 100%;
   min-height: 2.75rem;
   padding: .5rem .875rem;
@@ -89,6 +89,8 @@ code { padding: .125rem .375rem; border-radius: .25rem; background: var(--shelf)
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 
 /* Playlists */
+.search { max-width: 30rem; }
+.search input { margin-bottom: .5rem; }
 .playlists { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: .25rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
 .playlists a { display: grid; grid-template-columns: 4rem 1fr; gap: 1rem; align-items: center; padding: .5rem; border-radius: .5rem; color: inherit; text-decoration: none; }
 .playlists a:hover { background: var(--shelf); }
