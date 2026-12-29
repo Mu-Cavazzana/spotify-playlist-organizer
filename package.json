@@ -1,7 +1,7 @@
 {
   "name": "spotify-playlist-organizer",
   "version": "1.1.0",
-  "description": "Reorder your Spotify playlists from the browser, without adding or removing a single song.",
+  "description": "Reorder your Spotify playlists for everyone, not just for you.",
   "type": "module",
   "private": true,
   "license": "MIT",

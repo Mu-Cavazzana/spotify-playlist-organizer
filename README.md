@@ -4,7 +4,7 @@
 
 # Playlist Organizer
 
-**Reorder your Spotify playlists from the browser, without adding or removing a single song.**
+**Reorder your Spotify playlists for everyone, not just for you.**
 
 [![Tests](https://github.com/Mu-Cavazzana/spotify-playlist-organizer/actions/workflows/test.yml/badge.svg)](https://github.com/Mu-Cavazzana/spotify-playlist-organizer/actions/workflows/test.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-ffc857)](LICENSE)

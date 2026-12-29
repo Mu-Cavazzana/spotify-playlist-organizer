@@ -1,7 +1,7 @@
 {
   "name": "Playlist Organizer",
   "short_name": "Playlist Organizer",
-  "description": "Reorder your Spotify playlists from the browser, without adding or removing a single song.",
+  "description": "Reorder your Spotify playlists for everyone, not just for you.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
