@@ -18,9 +18,9 @@
 
 ## Why
 
-I am a DJ, and Spotify puts every new song at the end of my playlist. Sorting by "Recently added" only changes what I see on my own device, so anyone else who opens the playlist still gets the oldest songs first.
+I have a playlist with more than 130 songs, and I add new ones all the time. But Spotify puts every new song at the end. People open the playlist, see the same old songs at the top and think it is never updated. Then they stop listening.
 
-Playlist Organizer changes the playlist's real order, which Spotify calls **Custom order**. The link, the followers and the date each song was added stay the same.
+Sorting by "Recently added" does not solve it, because that only changes what I see on my own device. So I built Playlist Organizer. It changes the playlist's real order, which Spotify calls **Custom order**, so everyone finds the new songs first. The link, the followers and the date each song was added stay the same.
 
 ## Features
 
